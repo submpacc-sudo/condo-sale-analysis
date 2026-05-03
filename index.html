@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Condo Sale Breakeven Calculator</title>
+<style>
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: rgba(0,0,0,0.10);
+    --border-strong: rgba(0,0,0,0.18);
+    --text: #1a1917;
+    --text-muted: #6b6a65;
+    --text-hint: #9b9a95;
+    --accent: #1a5c3a;
+    --accent-light: #e8f4ed;
+    --danger: #c0392b;
+    --danger-light: #fdf0ee;
+    --warn: #9a6200;
+    --warn-light: #fef8e7;
+    --success: #1a5c3a;
+    --success-light: #e8f4ed;
+    --info: #1a4a7a;
+    --info-light: #e8f0fb;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.05);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #18181b;
+      --surface: #232329;
+      --surface2: #2a2a31;
+      --border: rgba(255,255,255,0.09);
+      --border-strong: rgba(255,255,255,0.16);
+      --text: #f0efe9;
+      --text-muted: #9b9a95;
+      --text-hint: #6b6a65;
+      --accent: #4caf78;
+      --accent-light: #0f2e1c;
+      --danger: #e06c6c;
+      --danger-light: #2a1515;
+      --warn: #f0b429;
+      --warn-light: #2a2010;
+      --success: #4caf78;
+      --success-light: #0f2e1c;
+      --info: #6ab0f5;
+      --info-light: #0e1e33;
+      --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.2);
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: var(--shadow);
+  }
+
+  .app-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .app-icon svg { width: 20px; height: 20px; fill: white; }
+
+  header h1 {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    color: var(--text);
+  }
+
+  header p {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+
+  .main {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 28px 24px 48px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .full { grid-column: 1 / -1; }
+
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 0;
+  }
+
+  .metric {
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+  }
+
+  .metric-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+    line-height: 1.3;
+  }
+
+  .metric-value {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+  }
+
+  .metric-value.accent { color: var(--accent); }
+  .metric-value.info { color: var(--info); font-size: 16px; }
+
+  .field-group { margin-bottom: 14px; }
+  .field-group:last-child { margin-bottom: 0; }
+
+  .field-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .field-label strong {
+    font-weight: 600;
+    color: var(--text);
+    font-size: 13px;
+  }
+
+  input[type=range] {
+    width: 100%;
+    height: 4px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--border-strong);
+    border-radius: 2px;
+    outline: none;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    border: 2px solid var(--surface);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  input[type=date] {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+  }
+
+  input[type=date]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(26, 92, 58, 0.15);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 20px;
+    margin-left: 10px;
+  }
+
+  .badge-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+  }
+
+  .badge.pre { background: var(--warn-light); color: var(--warn); }
+  .badge.pre .badge-dot { background: var(--warn); }
+  .badge.post { background: var(--success-light); color: var(--success); }
+  .badge.post .badge-dot { background: var(--success); }
+
+  .date-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .date-header span {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .note {
+    font-size: 12px;
+    color: var(--text-hint);
+    margin-top: 10px;
+    line-height: 1.6;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--border-strong);
+  }
+
+  .result-card {
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: var(--shadow);
+  }
+
+  .result-card.gain { background: var(--success-light); border: 1px solid rgba(26,92,58,0.2); }
+  .result-card.neutral { background: var(--warn-light); border: 1px solid rgba(154,98,0,0.2); }
+  .result-card.loss { background: var(--danger-light); border: 1px solid rgba(192,57,43,0.2); }
+
+  .result-label { font-size: 13px; color: var(--text-muted); margin-bottom: 3px; }
+  .result-sub { font-size: 12px; color: var(--text-hint); }
+
+  .result-amount {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -1px;
+  }
+
+  .result-card.gain .result-amount { color: var(--success); }
+  .result-card.neutral .result-amount { color: var(--warn); }
+  .result-card.loss .result-amount { color: var(--danger); }
+
+  .breakdown-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .breakdown-table tr td {
+    padding: 7px 0;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .breakdown-table tr:last-child td { border-bottom: none; }
+
+  .breakdown-table td:first-child { color: var(--text-muted); }
+  .breakdown-table td:last-child { text-align: right; font-weight: 500; }
+
+  .breakdown-table .total-row td {
+    font-weight: 600;
+    font-size: 13px;
+    padding-top: 10px;
+    border-top: 2px solid var(--border-strong);
+    border-bottom: none;
+  }
+
+  .breakdown-table .subtotal-row td {
+    font-weight: 500;
+    color: var(--text);
+    border-top: 1px solid var(--border-strong);
+    padding-top: 8px;
+    margin-top: 4px;
+    border-bottom: none;
+  }
+
+  td.neg { color: var(--danger) !important; }
+  td.pos { color: var(--success) !important; }
+
+  .hbp-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--info-light);
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(26,74,122,0.15);
+    margin-top: 4px;
+  }
+
+  .hbp-note-icon {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--info);
+    color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .hbp-note p { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+  .hbp-note p strong { color: var(--info); font-weight: 600; }
+
+  footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-hint);
+    padding: 0 24px 32px;
+    max-width: 820px;
+    margin: 0 auto;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="app-icon">
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M3 9.5L12 3l9 6.5V21H15v-6h-6v6H3V9.5z"/>
+    </svg>
+  </div>
+  <div>
+    <h1>Condo Sale Breakeven Calculator</h1>
+    <p>Toronto · Purchased Aug 2022 at $608,000 · Mortgage 3.79% fixed</p>
+  </div>
+</header>
+
+<div class="main">
+
+  <div class="full card">
+    <div class="metric-grid">
+      <div class="metric">
+        <div class="metric-label">Purchase price</div>
+        <div class="metric-value">$608,000</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Mortgage balance at sale</div>
+        <div class="metric-value accent" id="m-balance">—</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Breakeven sale price</div>
+        <div class="metric-value info" id="m-breakeven">—</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Min price (−$10k loss)</div>
+        <div class="metric-value info" id="m-minprice">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="full" id="result-card-wrap">
+    <div class="result-card neutral" id="result-card">
+      <div>
+        <div class="result-label">Cash in / out at closing</div>
+        <div class="result-sub" id="result-sub">—</div>
+      </div>
+      <div class="result-amount" id="result-amount">—</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Sale date</div>
+    <div class="date-header">
+      <span>Projected closing</span>
+      <span id="term-badge" class="badge pre"><span class="badge-dot"></span><span id="badge-text">Before term maturity</span></span>
+    </div>
+    <input type="date" id="sale-date" value="2027-01-01" min="2027-01-01" max="2028-06-30">
+    <div class="note" id="date-note"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Assumptions</div>
+    <div class="field-group">
+      <div class="field-label">Sale price <strong id="out-price">$590,000</strong></div>
+      <input type="range" id="sl-price" min="480000" max="780000" step="1000" value="590000">
+    </div>
+    <div class="field-group">
+      <div class="field-label">Realtor commission <strong id="out-comm">4.00%</strong></div>
+      <input type="range" id="sl-comm" min="3" max="6" step="0.25" value="4">
+    </div>
+    <div class="field-group">
+      <div class="field-label">Penalty months (IRD) <strong id="out-pen">3 months</strong></div>
+      <input type="range" id="sl-pen" min="0" max="12" step="1" value="3">
+    </div>
+    <div class="note">Get the actual IRD penalty quote from your lender before listing. Penalty auto-zeroes when selling on/after Apr 1, 2028.</div>
+  </div>
+
+  <div class="card full">
+    <div class="card-title">Sale proceeds breakdown</div>
+    <table class="breakdown-table">
+      <tr><td>Sale price</td><td id="b-price">—</td></tr>
+      <tr><td>Realtor commission (incl. 13% HST)</td><td class="neg" id="b-comm">—</td></tr>
+      <tr><td>Legal fees (seller)</td><td class="neg">−$1,500</td></tr>
+      <tr><td>Mortgage discharge fee</td><td class="neg">−$300</td></tr>
+      <tr><td id="pen-label">Prepayment penalty</td><td class="neg" id="b-pen">—</td></tr>
+      <tr class="subtotal-row"><td>Total closing costs</td><td class="neg" id="b-totalcosts">—</td></tr>
+      <tr><td>Net proceeds after costs</td><td id="b-net">—</td></tr>
+      <tr><td>Mortgage payoff at sale date</td><td class="neg" id="b-mortgage">—</td></tr>
+      <tr class="total-row"><td>Cash in / out at closing</td><td id="b-cashout">—</td></tr>
+    </table>
+  </div>
+
+  <div class="card full">
+    <div class="card-title">Home Buyers' Plan — not a closing cost</div>
+    <div class="hbp-note">
+      <div class="hbp-note-icon">i</div>
+      <p>Your <strong>$35,000 HBP balance is not due when you sell.</strong> Selling your condo does not trigger repayment — your schedule of <strong>$2,333/year starting in 2028</strong> continues regardless of homeownership status. Only becoming a non-resident of Canada or death would accelerate the balance.</p>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  All figures are estimates. Mortgage amortized using bi-weekly payment of $1,454.87 at 3.79% fixed from Apr 1, 2026. Consult your lender for the actual prepayment penalty and a real estate lawyer for closing cost confirmation. No capital gains tax applies as this is your principal residence.
+</footer>
+
+<script>
+  const BALANCE_APR1 = 557536.44;
+  const RATE_ANNUAL = 0.0379;
+  const PMT_BW = 1454.87;
+  const HST = 0.13;
+  const LEGAL = 1500;
+  const DISCHARGE = 300;
+  const TERM_START = new Date('2026-04-01T12:00:00');
+  const TERM_MATURITY = new Date('2028-04-01T12:00:00');
+
+  function amortizeToDate(targetDate) {
+    const r = RATE_ANNUAL / 26;
+    let balance = BALANCE_APR1;
+    let count = 0;
+    let d = new Date(TERM_START);
+    d.setDate(d.getDate() + 14);
+    while (d <= targetDate) {
+      const interest = balance * r;
+      const principal = PMT_BW - interest;
+      balance -= principal;
+      count++;
+      d.setDate(d.getDate() + 14);
+    }
+    return { balance: Math.max(balance, 0), payments: count };
+  }
+
+  function calcPenalty(balance, months) {
+    return balance * (RATE_ANNUAL / 12) * months;
+  }
+
+  function calcBreakeven(balance, commRate, penMonths, targetNet) {
+    const penalty = penMonths > 0 ? calcPenalty(balance, penMonths) : 0;
+    const fixed = LEGAL + DISCHARGE + penalty + balance - targetNet;
+    const commFactor = (commRate / 100) * (1 + HST);
+    return fixed / (1 - commFactor);
+  }
+
+  function fmtCAD(n) {
+    return '$' + Math.round(Math.abs(n)).toLocaleString('en-CA');
+  }
+
+  function fmtSigned(n) {
+    return (n >= 0 ? '+' : '−') + fmtCAD(n);
+  }
+
+  function update() {
+    const dateVal = document.getElementById('sale-date').value;
+    const saleDate = new Date(dateVal + 'T12:00:00');
+    const price = parseInt(document.getElementById('sl-price').value);
+    const commPct = parseFloat(document.getElementById('sl-comm').value);
+    const penMonths = parseInt(document.getElementById('sl-pen').value);
+
+    document.getElementById('out-price').textContent = fmtCAD(price);
+    document.getElementById('out-comm').textContent = commPct.toFixed(2) + '%';
+    document.getElementById('out-pen').textContent = penMonths + (penMonths === 1 ? ' month' : ' months');
+
+    const isPreMaturity = saleDate < TERM_MATURITY;
+    const badge = document.getElementById('term-badge');
+    const badgeText = document.getElementById('badge-text');
+    const note = document.getElementById('date-note');
+
+    if (isPreMaturity) {
+      badge.className = 'badge pre';
+      badgeText.textContent = 'Before term maturity';
+      note.textContent = 'Selling before Apr 1, 2028 — prepayment penalty applies. Adjust penalty slider to match your lender\'s actual quote (IRD may exceed 3 months).';
+    } else {
+      badge.className = 'badge post';
+      badgeText.textContent = 'After term maturity';
+      note.textContent = 'Selling on or after Apr 1, 2028 — term has matured. No prepayment penalty applies.';
+    }
+
+    const { balance, payments } = amortizeToDate(saleDate);
+    const effectivePen = isPreMaturity ? penMonths : 0;
+    const penalty = effectivePen > 0 ? calcPenalty(balance, effectivePen) : 0;
+    const commAmt = price * (commPct / 100) * (1 + HST);
+    const totalCosts = commAmt + LEGAL + DISCHARGE + penalty;
+    const netAfterCosts = price - totalCosts;
+    const cashOut = netAfterCosts - balance;
+
+    const breakeven = calcBreakeven(balance, commPct, effectivePen, 0);
+    const minPrice = calcBreakeven(balance, commPct, effectivePen, -10000);
+
+    document.getElementById('m-balance').textContent = fmtCAD(balance);
+    document.getElementById('m-breakeven').textContent = fmtCAD(breakeven);
+    document.getElementById('m-minprice').textContent = fmtCAD(minPrice);
+
+    document.getElementById('b-price').textContent = fmtCAD(price);
+    document.getElementById('b-comm').textContent = '−' + fmtCAD(commAmt);
+    document.getElementById('b-pen').textContent = penalty > 0 ? '−' + fmtCAD(penalty) : '$0';
+    document.getElementById('b-pen').className = penalty > 0 ? 'neg' : '';
+    document.getElementById('b-totalcosts').textContent = '−' + fmtCAD(totalCosts);
+    document.getElementById('b-net').textContent = fmtCAD(netAfterCosts);
+    document.getElementById('b-mortgage').textContent = '−' + fmtCAD(balance);
+
+    const cashEl = document.getElementById('b-cashout');
+    cashEl.textContent = fmtSigned(cashOut);
+    cashEl.className = cashOut >= 0 ? 'pos' : 'neg';
+
+    const rc = document.getElementById('result-card');
+    const ra = document.getElementById('result-amount');
+    const rs = document.getElementById('result-sub');
+    ra.textContent = fmtSigned(cashOut);
+    if (cashOut >= 0) {
+      rc.className = 'result-card gain';
+      rs.textContent = 'You walk away with cash after paying off your mortgage.';
+    } else if (cashOut >= -10000) {
+      rc.className = 'result-card neutral';
+      rs.textContent = 'Within your −$10,000 maximum loss target.';
+    } else {
+      rc.className = 'result-card loss';
+      rs.textContent = 'Exceeds your −$10,000 loss limit — raise the sale price.';
+    }
+  }
+
+  ['sl-price','sl-comm','sl-pen'].forEach(id =>
+    document.getElementById(id).addEventListener('input', update)
+  );
+  document.getElementById('sale-date').addEventListener('change', update);
+  update();
+</script>
+</body>
+</html>
